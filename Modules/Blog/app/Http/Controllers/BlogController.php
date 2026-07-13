@@ -3,54 +3,80 @@
 namespace Modules\Blog\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Modules\Blog\Application\DTOs\CreatePostData;
+use Modules\Blog\Application\DTOs\UpdatePostData;
+use Modules\Blog\Application\UseCases\CreatePostUseCase;
+use Modules\Blog\Application\UseCases\DeletePostUseCase;
+use Modules\Blog\Application\UseCases\GetPostsUseCase;
+use Modules\Blog\Application\UseCases\GetPostUseCase;
+use Modules\Blog\Application\UseCases\UpdatePostUseCase;
+use Modules\Blog\Http\Requests\StorePostRequest;
+use Modules\Blog\Http\Requests\UpdatePostRequest;
+use Modules\Blog\Http\Resources\PostResource;
 
 class BlogController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(GetPostsUseCase $useCase): AnonymousResourceCollection
     {
-        return view('blog::index');
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        return view('blog::create');
+        $posts = $useCase->execute();
+        return PostResource::collection($posts);
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request) {}
-
-    /**
-     * Show the specified resource.
-     */
-    public function show($id)
+    public function store(StorePostRequest $request, CreatePostUseCase $useCase): JsonResponse
     {
-        return view('blog::show');
+        $dto = new CreatePostData(
+            title: $request->input('title'),
+            content: $request->input('content'),
+            status: $request->input('status', 'draft')
+        );
+
+        $post = $useCase->execute($dto);
+
+        return (new PostResource($post))
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Display the specified resource.
      */
-    public function edit($id)
+    public function show(string $id, GetPostUseCase $useCase): PostResource
     {
-        return view('blog::edit');
+        $post = $useCase->execute($id);
+        return new PostResource($post);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, $id) {}
+    public function update(UpdatePostRequest $request, string $id, UpdatePostUseCase $useCase): PostResource
+    {
+        $dto = new UpdatePostData(
+            title: $request->input('title'),
+            content: $request->input('content'),
+            status: $request->input('status')
+        );
+
+        $post = $useCase->execute($id, $dto);
+
+        return new PostResource($post);
+    }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id) {}
+    public function destroy(string $id, DeletePostUseCase $useCase): JsonResponse
+    {
+        $useCase->execute($id);
+
+        return response()->json(null, 204);
+    }
 }

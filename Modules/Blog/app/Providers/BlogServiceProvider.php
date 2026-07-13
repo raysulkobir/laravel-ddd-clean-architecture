@@ -43,4 +43,17 @@ class BlogServiceProvider extends ModuleServiceProvider
     // {
     //     $schedule->command('inspire')->hourly();
     // }
+
+    /**
+     * Register the service provider.
+     */
+    public function register(): void
+    {
+        parent::register();
+
+        $this->app->bind(
+            \Modules\Blog\Domain\Repositories\PostRepositoryInterface::class,
+            \Modules\Blog\Infrastructure\Repositories\EloquentPostRepository::class
+        );
+    }
 }
